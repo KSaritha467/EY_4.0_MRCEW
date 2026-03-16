@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Snake & Ladder Game</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            text-align: center;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        h1 {
+            color: #fff;
+            font-size: 2.5em;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+            margin-bottom: 20px;
+            font-weight: 300;
+        }
+        .game-container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: linear-gradient(145deg, #ffffff, #f8f9fa);
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1), 0 0 0 1px rgba(255,255,255,0.8);
+            backdrop-filter: blur(10px);
+        }
+        .board {
+            display: grid;
+            grid-template-columns: repeat(10, 1fr);
+            grid-template-rows: repeat(10, 1fr);
+            gap: 3px;
+            margin: 30px auto;
+            width: 550px;
+            height: 550px;
+            border: 4px solid #2c3e50;
+            border-radius: 15px;
+            padding: 10px;
+            background: linear-gradient(45deg, #34495e, #2c3e50);
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.3), 0 10px 30px rgba(0,0,0,0.2);
+        }
+        .cell {
+            background: linear-gradient(145deg, #ecf0f1, #bdc3c7);
+            border: 2px solid #34495e;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            font-weight: bold;
+            position: relative;
+            color: #2c3e50;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        .cell:hover {
+            transform: scale(1.05);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+        .cell:nth-child(odd) {
+            background: linear-gradient(145deg, #f8f9fa, #e9ecef);
+        }
+        .cell.snake {
+            background: linear-gradient(135deg, #e74c3c, #c0392b);
+            color: white;
+            box-shadow: 0 4px 15px rgba(231, 76, 60, 0.3);
+        }
+        .cell.snake::before {
+            content: '🐍';
+            font-size: 24px;
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            filter: drop-shadow(1px 1px 2px rgba(0,0,0,0.5));
+        }
+        .cell.ladder {
+            background: linear-gradient(135deg, #27ae60, #229954);
+            color: white;
+            box-shadow: 0 4px 15px rgba(39, 174, 96, 0.3);
+        }
+        .cell.ladder::before {
+            content: '🪜';
+            font-size: 24px;
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            filter: drop-shadow(1px 1px 2px rgba(0,0,0,0.5));
+        }
+        .snake-path {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        .snake-path::after {
+            content: '';
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle, rgba(255,255,255,0.3) 0%, transparent 70%);
+            animation: snakePulse 2s infinite;
+        }
+        .ladder-path {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        .ladder-path::after {
+            content: '';
+            position: absolute;
+            width: 6px;
+            height: 100%;
+            background: linear-gradient(to top, rgba(255,255,255,0.8), transparent);
+            left: 50%;
+            transform: translateX(-50%);
+            animation: ladderShine 2s infinite;
+        }
+        .ladder-path::after {
+            content: '';
+            position: absolute;
+            width: 4px;
+            height: 100%;
+            background: linear-gradient(to top, #4CAF50, transparent);
+            left: 50%;
+            transform: translateX(-50%);
+            animation: ladderGlow 1.5s infinite alternate;
+        }
+        @keyframes snakeMove {
+            0%, 100% { transform: scale(0.8); opacity: 0.7; }
+            50% { transform: scale(1.2); opacity: 1; }
+        }
+        @keyframes ladderGlow {
+            0% { box-shadow: 0 0 5px #4CAF50; }
+            100% { box-shadow: 0 0 15px #4CAF50; }
+        }
+        .player {
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            font-weight: bold;
+            color: white;
+        }
+        .player-1 { background-color: #007bff; }
+        .player-2 { background-color: #dc3545; }
+        .controls {
+            margin: 20px 0;
+        }
+        .control-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin: 10px 0;
+        }
+        button {
+            padding: 10px 20px;
+            font-size: 16px;
+            margin: 0 5px;
+            cursor: pointer;
+            border: none;
+            border-radius: 5px;
+            background-color: #007bff;
+            color: white;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        button:disabled {
+            background-color: #ccc;
+            cursor: not-allowed;
+        }
+        button.auto-play {
+            background-color: #28a745;
+        }
+        button.auto-play:hover {
+            background-color: #1e7e34;
+        }
+        button.stop {
+            background-color: #dc3545;
+        }
+        button.stop:hover {
+            background-color: #bd2130;
+        }
+        .speed-control {
+            margin: 10px 0;
+        }
+        .speed-control label {
+            margin-right: 10px;
+        }
+        .speed-control input {
+            width: 200px;
+        }
+        .dice {
+            font-size: 48px;
+            margin: 10px 0;
+        }
+        .status {
+            font-size: 18px;
+            margin: 10px 0;
+            font-weight: bold;
+        }
+        .game-info {
+            display: flex;
+            justify-content: space-between;
+            margin: 20px 0;
+            font-size: 14px;
+        }
+        .snakes-list, .ladders-list {
+            flex: 1;
+            margin: 0 10px;
+        }
+        .snakes-list h3, .ladders-list h3 {
+            color: #ff4444;
+            margin-bottom: 5px;
+        }
+        .ladders-list h3 {
+            color: #4CAF50;
+        }
+        .info-item {
+            display: flex;
+            justify-content: space-between;
+            margin: 2px 0;
+        }
+        .player-info {
+            margin: 0 20px;
+            padding: 10px;
+            border-radius: 5px;
+        }
+        .current-player {
+            background-color: #e9ecef;
+        }
+    </style>
+</head>
+<body>
+    <h1>Snake & Ladder Game</h1>
+    <div class="game-container">
+        <div class="players-info">
+            <div class="player-info player-1-info" id="player1-info">
+                <div>Player 1: <span id="player1-position">0</span></div>
+            </div>
+            <div class="player-info player-2-info" id="player2-info">
+                <div>Player 2: <span id="player2-position">0</span></div>
+            </div>
+        </div>
+        <div class="game-info">
+            <div class="snakes-list">
+                <h3>🐍 Snakes</h3>
+                <div id="snakes-info"></div>
+            </div>
+            <div class="ladders-list">
+                <h3>🪜 Ladders</h3>
+                <div id="ladders-info"></div>
+            </div>
+        </div>
+        <div class="board" id="board"></div>
+        <div class="controls">
+            <div class="dice" id="dice">🎲</div>
+            <div class="status" id="status">Player 1's turn. Click Roll Dice!</div>
+            <div class="control-buttons">
+                <button id="roll-btn">Roll Dice</button>
+                <button id="auto-play-btn" class="auto-play">Auto Play</button>
+                <button id="stop-btn" class="stop" disabled>Stop</button>
+                <button id="reset-btn">Reset Game</button>
+            </div>
+            <div class="speed-control">
+                <label for="speed-slider">Game Speed:</label>
+                <input type="range" id="speed-slider" min="100" max="2000" value="500" step="100">
+                <span id="speed-value">500ms</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class SnakeLadderGame {
+            constructor() {
+                this.boardSize = 100;
+                this.players = [
+                    { id: 1, position: 0, color: 'player-1' },
+                    { id: 2, position: 0, color: 'player-2' }
+                ];
+                this.currentPlayerIndex = 0;
+                this.snakes = {
+                    16: 6,
+                    23: 5,
+                    47: 26,
+                    49: 11,
+                    56: 53,
+                    62: 19,
+                    64: 60,
+                    87: 24,
+                    93: 73,
+                    95: 75,
+                    98: 78,
+                    99: 1
+                };
+                this.ladders = {
+                    1: 38,
+                    4: 14,
+                    9: 31,
+                    21: 42,
+                    28: 84,
+                    36: 44,
+                    51: 67,
+                    71: 91,
+                    80: 100,
+                    15: 97,
+                    22: 58,
+                    41: 79
+                };
+                this.gameOver = false;
+                this.autoPlay = false;
+                this.autoPlayInterval = null;
+                this.gameSpeed = 500; // milliseconds
+                this.initBoard();
+                this.populateGameInfo();
+                this.updateUI();
+                this.bindEvents();
+            }
+
+            initBoard() {
+                const board = document.getElementById('board');
+                board.innerHTML = '';
+
+                for (let row = 9; row >= 0; row--) {
+                    for (let col = 0; col < 10; col++) {
+                        let cellNumber;
+                        if (row % 2 === 0) {
+                            // Even rows (0, 2, 4, 6, 8): left to right
+                            cellNumber = row * 10 + col + 1;
+                        } else {
+                            // Odd rows (1, 3, 5, 7, 9): right to left
+                            cellNumber = row * 10 + (9 - col) + 1;
+                        }
+
+                        const cell = document.createElement('div');
+                        cell.className = 'cell';
+                        cell.id = `cell-${cellNumber}`;
+                        cell.textContent = cellNumber;
+
+                        // Add snake/ladder styling
+                        if (this.snakes[cellNumber]) {
+                            cell.classList.add('snake');
+                            const snakePath = document.createElement('div');
+                            snakePath.className = 'snake-path';
+                            cell.appendChild(snakePath);
+                        } else if (this.ladders[cellNumber]) {
+                            cell.classList.add('ladder');
+                            const ladderPath = document.createElement('div');
+                            ladderPath.className = 'ladder-path';
+                            cell.appendChild(ladderPath);
+                        }
+
+                        board.appendChild(cell);
+                    }
+                }
+            }
+
+            populateGameInfo() {
+                const snakesInfo = document.getElementById('snakes-info');
+                const laddersInfo = document.getElementById('ladders-info');
+
+                // Populate snakes info
+                Object.entries(this.snakes).forEach(([start, end]) => {
+                    const item = document.createElement('div');
+                    item.className = 'info-item';
+                    item.innerHTML = `<span>${start}</span><span>→ ${end}</span>`;
+                    snakesInfo.appendChild(item);
+                });
+
+                // Populate ladders info
+                Object.entries(this.ladders).forEach(([start, end]) => {
+                    const item = document.createElement('div');
+                    item.className = 'info-item';
+                    item.innerHTML = `<span>${start}</span><span>→ ${end}</span>`;
+                    laddersInfo.appendChild(item);
+                });
+            }
+
+            bindEvents() {
+                document.getElementById('roll-btn').addEventListener('click', () => this.rollDice());
+                document.getElementById('auto-play-btn').addEventListener('click', () => this.startAutoPlay());
+                document.getElementById('stop-btn').addEventListener('click', () => this.stopAutoPlay());
+                document.getElementById('reset-btn').addEventListener('click', () => this.resetGame());
+                document.getElementById('speed-slider').addEventListener('input', (e) => this.updateSpeed(e.target.value));
+            }
+
+            rollDice() {
+                if (this.gameOver) return;
+
+                const diceValue = Math.floor(Math.random() * 6) + 1;
+                document.getElementById('dice').textContent = diceValue;
+
+                const currentPlayer = this.players[this.currentPlayerIndex];
+                const newPosition = currentPlayer.position + diceValue;
+
+                if (newPosition > this.boardSize) {
+                    // Can't move beyond 100
+                    this.nextTurn();
+                    return;
+                }
+
+                currentPlayer.position = newPosition;
+                this.updateUI();
+
+                // Check for snakes and ladders
+                let snakeOrLadder = false;
+                if (this.snakes[newPosition]) {
+                    currentPlayer.position = this.snakes[newPosition];
+                    snakeOrLadder = true;
+                    setTimeout(() => {
+                        alert(`Oops! Snake at ${newPosition}. Go to ${this.snakes[newPosition]}!`);
+                        this.updateUI();
+                    }, 500);
+                } else if (this.ladders[newPosition]) {
+                    currentPlayer.position = this.ladders[newPosition];
+                    snakeOrLadder = true;
+                    setTimeout(() => {
+                        alert(`Yay! Ladder at ${newPosition}. Go to ${this.ladders[newPosition]}!`);
+                        this.updateUI();
+                    }, 500);
+                }
+
+                // Check for win
+                if (currentPlayer.position === this.boardSize) {
+                    this.gameOver = true;
+                    this.stopAutoPlay();
+                    setTimeout(() => {
+                        if (!snakeOrLadder) this.updateUI();
+                        alert(`Player ${currentPlayer.id} wins!`);
+                    }, snakeOrLadder ? 1000 : 500);
+                    document.getElementById('status').textContent = `Player ${currentPlayer.id} wins!`;
+                    document.getElementById('roll-btn').disabled = true;
+                    document.getElementById('auto-play-btn').disabled = true;
+                    return;
+                }
+
+                if (!snakeOrLadder) {
+                    setTimeout(() => {
+                        this.nextTurn();
+                        if (this.autoPlay && !this.gameOver) {
+                            setTimeout(() => this.rollDice(), this.gameSpeed);
+                        }
+                    }, 500);
+                } else {
+                    setTimeout(() => {
+                        this.nextTurn();
+                        if (this.autoPlay && !this.gameOver) {
+                            setTimeout(() => this.rollDice(), this.gameSpeed);
+                        }
+                    }, 1000);
+                }
+            }
+
+            nextTurn() {
+                this.currentPlayerIndex = (this.currentPlayerIndex + 1) % this.players.length;
+                this.updateUI();
+            }
+
+            updateUI() {
+                // Update player positions
+                this.players.forEach(player => {
+                    const oldCell = document.querySelector(`.${player.color}`);
+                    if (oldCell) {
+                        oldCell.remove();
+                    }
+
+                    if (player.position > 0) {
+                        const cell = document.getElementById(`cell-${player.position}`);
+                        const playerElement = document.createElement('div');
+                        playerElement.className = `player ${player.color}`;
+                        playerElement.textContent = player.id;
+                        cell.appendChild(playerElement);
+                    }
+                });
+
+                // Update player info
+                document.getElementById('player1-position').textContent = this.players[0].position;
+                document.getElementById('player2-position').textContent = this.players[1].position;
+
+                // Update current player highlight
+                document.getElementById('player1-info').classList.toggle('current-player', this.currentPlayerIndex === 0);
+                document.getElementById('player2-info').classList.toggle('current-player', this.currentPlayerIndex === 1);
+
+                // Update status
+                if (!this.gameOver) {
+                    const currentPlayer = this.players[this.currentPlayerIndex];
+                    document.getElementById('status').textContent = `Player ${currentPlayer.id}'s turn. Click Roll Dice!`;
+                }
+            }
+
+            resetGame() {
+                this.players.forEach(player => player.position = 0);
+                this.currentPlayerIndex = 0;
+                this.gameOver = false;
+                this.stopAutoPlay();
+                document.getElementById('dice').textContent = '🎲';
+                document.getElementById('roll-btn').disabled = false;
+                document.getElementById('auto-play-btn').disabled = false;
+                this.updateUI();
+            }
+
+            startAutoPlay() {
+                if (this.gameOver || this.autoPlay) return;
+
+                this.autoPlay = true;
+                document.getElementById('roll-btn').disabled = true;
+                document.getElementById('auto-play-btn').disabled = true;
+                document.getElementById('stop-btn').disabled = false;
+                document.getElementById('reset-btn').disabled = true;
+                document.getElementById('status').textContent = 'Auto-play started!';
+
+                this.autoPlayInterval = setInterval(() => {
+                    if (!this.gameOver) {
+                        this.rollDice();
+                    } else {
+                        this.stopAutoPlay();
+                    }
+                }, this.gameSpeed);
+            }
+
+            stopAutoPlay() {
+                this.autoPlay = false;
+                if (this.autoPlayInterval) {
+                    clearInterval(this.autoPlayInterval);
+                    this.autoPlayInterval = null;
+                }
+                document.getElementById('roll-btn').disabled = false;
+                document.getElementById('auto-play-btn').disabled = false;
+                document.getElementById('stop-btn').disabled = true;
+                document.getElementById('reset-btn').disabled = false;
+                if (!this.gameOver) {
+                    const currentPlayer = this.players[this.currentPlayerIndex];
+                    document.getElementById('status').textContent = `Player ${currentPlayer.id}'s turn. Click Roll Dice!`;
+                }
+            }
+
+            updateSpeed(speed) {
+                this.gameSpeed = parseInt(speed);
+                document.getElementById('speed-value').textContent = `${speed}ms`;
+                if (this.autoPlay) {
+                    this.stopAutoPlay();
+                    this.startAutoPlay();
+                }
+            }
+        }
+
+        // Initialize the game when the page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            new SnakeLadderGame();
+        });
+    </script>
+</body>
+</html>

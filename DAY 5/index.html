@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ATM Menu</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #74b9ff 0%, #0984e3 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+        .atm-container {
+            background-color: #333;
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.5);
+            text-align: center;
+            width: 300px;
+        }
+        .atm-container h1 {
+            margin-bottom: 20px;
+        }
+        input {
+            width: 100%;
+            padding: 10px;
+            margin: 10px 0;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+        }
+        button {
+            display: block;
+            width: 100%;
+            padding: 10px;
+            margin: 10px 0;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        button:hover {
+            background-color: #45a049;
+        }
+        #message {
+            margin-top: 20px;
+            font-size: 18px;
+        }
+    </style>
+</head>
+<body>
+    <div class="atm-container">
+        <h1>ATM Menu</h1>
+        <input type="number" id="amount" placeholder="Enter amount">
+        <button onclick="checkBalance()">Check Balance</button>
+        <button onclick="deposit()">Deposit</button>
+        <button onclick="withdraw()">Withdraw</button>
+        <button onclick="exitATM()">Exit</button>
+        <div id="message"></div>
+    </div>
+
+    <script>
+        let balance = 1000; // Initial balance
+
+        function checkBalance() {
+            document.getElementById('message').innerHTML = `Your current balance is: $${balance}`;
+        }
+
+        function deposit() {
+            let amount = parseFloat(document.getElementById('amount').value);
+            if (isNaN(amount) || amount <= 0) {
+                document.getElementById('message').innerHTML = "Invalid amount. Please enter a positive number.";
+            } else {
+                balance += amount;
+                document.getElementById('message').innerHTML = `Deposited $${amount}. New balance: $${balance}`;
+                document.getElementById('amount').value = ''; // Clear input
+            }
+        }
+
+        function withdraw() {
+            let amount = parseFloat(document.getElementById('amount').value);
+            if (isNaN(amount) || amount <= 0) {
+                document.getElementById('message').innerHTML = "Invalid amount. Please enter a positive number.";
+            } else if (amount > balance) {
+                document.getElementById('message').innerHTML = "Insufficient funds.";
+            } else {
+                balance -= amount;
+                document.getElementById('message').innerHTML = `Withdrew $${amount}. New balance: $${balance}`;
+                document.getElementById('amount').value = ''; // Clear input
+            }
+        }
+
+        function exitATM() {
+            alert("Thank you for using our ATM. Goodbye!");
+            document.getElementById('message').innerHTML = "";
+        }
+    </script>
+</body>
+</html>
